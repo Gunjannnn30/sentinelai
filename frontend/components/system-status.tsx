@@ -24,7 +24,9 @@ export function SystemStatus() {
         const res = await fetch(`${API_BASE}/ready`, { credentials: "include" });
         const body = (await res.json()) as ReadyOut;
         if (cancelled) return;
-        if (res.ok && body.status === "ready") {
+        // The backend emits `status: "ok"` when healthy (see ops.py ready()).
+        // Accept both spellings — an older build said "ready".
+        if (res.ok && (body.status === "ready" || body.status === "ok")) {
           setState("ready");
           setDetail(`database: ${body.database}`);
         } else {
