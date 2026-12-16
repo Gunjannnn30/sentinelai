@@ -64,6 +64,12 @@ If you have ever been asked *"who sent what, which rule allowed it, which model
 answered, what did it cost, and has anyone tampered with the log?"* — this is
 the component that answers all five.
 
+> **Just want to see it?** Jump straight to the
+> [screenshot tour](#6-using-the-console--a-guided-visual-tour) — eleven pages
+> of the running app, each explained. Live at
+> <https://sentinelai-iota-swart.vercel.app>, sign in as `demo@sentinelai.dev`
+> / `demo-password-123`.
+
 ### The vocabulary, one term at a time
 
 | Term | What it actually means |
@@ -142,7 +148,7 @@ is also safer). Everything else in this README follows from that one decision.
 3. [Request lifecycle](#3-request-lifecycle)
 4. [Repository layout](#4-repository-layout)
 5. [Quickstart (local, no Docker)](#5-quickstart-local-no-docker)
-6. [Using the console](#6-using-the-console)
+6. [**Visual tour of the console** (screenshots)](#6-using-the-console--a-guided-visual-tour)
 7. [HTTP API](#7-http-api)
 8. [Configuration reference](#8-configuration-reference)
 9. [Security model](#9-security-model)
@@ -303,7 +309,7 @@ sentinelai/
 │   ├── app/schemas/             Pydantic DTOs (the only things crossing HTTP)
 │   ├── app/core/                config, security, errors, logging, bootstrap
 │   ├── alembic/                 migrations (head = 98827150dfb3)
-│   └── tests/                   117 tests
+│   └── tests/                   124 tests
 │
 ├── frontend/                  Next.js console
 │   ├── app/(app)/               11 authenticated pages
@@ -425,7 +431,180 @@ and `SENTINEL_ALLOW_DEV_LOGIN=false` before any shared deployment.
 
 ---
 
-## 6. Using the console
+## 6. Using the console — a guided visual tour
+
+The screenshots below are of the **real, running app**, not mock-ups. Follow
+them in order: they mirror exactly what you see the first time you sign in.
+
+> **Log in first.** Open <https://sentinelai-iota-swart.vercel.app/login> (or
+> `http://localhost:3000/login` locally) and use the seeded demo account:
+> **`demo@sentinelai.dev`** / **`demo-password-123`**. Every row of demo data
+> is tagged with a yellow **Demo** badge and named "…(Demo)", so you can never
+> mistake it for real traffic. Prefer to start clean? Register your own account
+> from the same page — you get a brand-new empty organization.
+
+### 6.1 `/login` — the door in
+
+![Login page](docs/images/01-login.png)
+
+Two buttons, one job. **Sign in** is for an existing account; **Create
+account** mints a brand-new *organization* (tenant) with you as its `owner`.
+The demo credentials are printed on the page itself so nobody has to hunt
+through documentation for them.
+
+*Why a separate org per registration?* Because SentinelAI is **multi-tenant**:
+every database row carries an `org_id`, and every query is filtered by the org
+taken from your *session*, never from the request body. Signing up twice gives
+you two completely invisible-to-each-other workspaces — this is also how the
+test suite proves isolation.
+
+### 6.2 `/` — Overview (the landing page)
+
+![Overview dashboard](docs/images/02-dashboard.png)
+
+The first screen after login. It answers one question: **is my AI usage under
+control right now?**
+
+- **Stat cards** across the top: total requests, successful, blocked, warned,
+  average latency, estimated spend, and more — all over a 30-day window.
+- **Requests per day** — a line chart of volume over that window.
+- A **Demo** badge next to any number computed from seeded data.
+
+> **Why some cards may read `0` or `Unavailable` for you.** The window is the
+> last 30 days. Demo request rows created during an earlier session are older
+> than that, so they legitimately fall outside the window — the card is
+> correct, not broken. Send a fresh prompt from the Playground and they light
+> up immediately.
+
+### 6.3 `/playground` — send a real request through the whole pipeline
+
+![Playground](docs/images/03-playground.png)
+
+This is the page to start with. You type a prompt, press send, and it travels
+the **entire** production path: authentication → rate limit → guardrails →
+policy evaluation → model routing → provider call → audit write.
+
+The result panel shows you:
+
+| Field | What it tells you |
+|---|---|
+| `status` | Whether the HTTP call itself succeeded |
+| `policy_outcome` | `allow` / `warn` / `block` — the *governance* verdict, independent of HTTP status |
+| **Findings** | What the guardrails detected, rule by rule |
+| **Masked text** | The prompt *after* PII redaction — see `[EMAIL_1]`, `[PHONE_1]` in the screenshot |
+| **Usage / cost** | Tokens consumed and the estimated charge |
+| **Demo** flag | Whether a simulated provider answered instead of a real one |
+
+Try pasting a fake credit card number (`4111 1111 1111 1111`) or a phone
+number into the prompt and watch the findings light up. The masking happens
+**before** the request leaves your server — the original value never reaches
+the provider.
+
+### 6.4 `/requests` and `/requests/[id]` — the paper trail
+
+![Requests list](docs/images/04-requests.png)
+
+Every request that ever passed through the gateway is a row here: timestamp,
+status, policy outcome, model used, latency, tokens, cost. Filter and search
+from the toolbar; click any row to drill in.
+
+![Request detail](docs/images/12-request-detail.png)
+
+The detail view is where you answer "what exactly happened with *this* one?" —
+the guardrail findings, the routing decision (which models were considered and
+why this one won), the timing breakdown, and the `demo` flag.
+
+### 6.5 `/policies` — the rules, written as data
+
+![Policies](docs/images/05-policies.png)
+
+Policies are **JSON documents with versions**, not `if` statements buried in
+code. That distinction matters: you can see *which rule was in force on which
+day*, diff two versions, and change behaviour without shipping a new build.
+
+The **Preview** action is the important one — it runs a prompt against your
+policies **dry-run**, returning what *would* happen without actually calling a
+model or writing a record. Use it before you ever let a rule go live.
+
+### 6.6 `/models` — the catalog
+
+![Models](docs/images/06-models.png)
+
+Every model the gateway is allowed to route to, with its context window,
+priority and per-token cost. In a fresh install these are **mock entries** and
+the page says so — *"Simulated / demo data"* — so a `$0` price is honest
+rather than a claim about a real provider's pricing.
+
+**Priority** is what the router sorts by when several models can serve a
+request; **context window** is how much text fits in one call.
+
+### 6.7 `/providers` — where the answers come from
+
+![Providers](docs/images/07-providers.png)
+
+Register the AI companies you actually use. The line at the bottom of the card
+is the important one: **"Secrets live server-side, never in the browser."**
+
+Provider credentials are stored as a **`secret_ref`** — a *name*, not a value.
+At call time the backend resolves that name against a `SENTINEL_*` environment
+variable. No raw API key ever touches the database or the frontend bundle.
+
+> **The health chip in the header** (top-right) polls the backend's `/ready`
+> endpoint on a timer. **Green `Ready`** means the database answered;
+> **amber `Degraded`** means `/ready` returned a problem status; **red `Down`**
+> means the request failed outright. It is a *liveness* signal, not a provider
+> status — an unconfigured provider does not turn it amber.
+>
+> The screenshots here predate a one-line fix: the chip compared the response
+> against `"ready"` while the API has always sent `"ok"`, so it read `Degraded`
+> permanently even on a perfectly healthy stack. It now accepts both spellings.
+
+### 6.8 `/analytics` — cost, security and model mix
+
+Charts over time: spend, block/warn rates, latency, and which models are
+getting used. This is the page you show a manager.
+
+<!-- TODO(recapture): embed docs/images/08-analytics.png after the Render API is
+     redeployed. The current shot predates the SQLAlchemy 2.0 `case()` fix
+     (commit 1e15392) and shows the /analytics/models 500 error. -->
+
+### 6.9 `/evaluations` — prove a change made things better
+
+![Evaluations](docs/images/09-evaluations.png)
+
+An **evaluation** runs a saved dataset of test cases *through the real
+gateway* — guardrails, policy and routing included — then compares the result
+to a baseline and flags regressions.
+
+The empty state above ("No datasets yet") is what you see on a fresh org, with
+two tabs: **Datasets** (the test cases) and **Runs** (each execution). The
+loop is: run a baseline → change a policy or prompt → run again → read the
+regression delta → ship only if it improved. Scoring is **deterministic** —
+no LLM judges, so results are reproducible.
+
+### 6.10 `/audit` — the tamper-evident log
+
+![Audit log](docs/images/10-audit.png)
+
+Every security-relevant action lands here as a hash-chained entry. The
+**Verify chain** button walks the chain and reports `checked N` — if someone
+edited a row in the database directly, verification fails from that point on,
+because each entry fingerprints the one before it.
+
+You can also **export** the log (CSV by default) for an external reviewer.
+
+### 6.11 `/settings` — org, members, roles
+
+![Settings](docs/images/11-settings.png)
+
+Organisation name and slug, data retention window, rate limit, monthly budget
+ceiling, and the **Members** list with roles: `owner > admin > developer >
+viewers`. Role checks are minimum-rank comparisons, enforced server-side —
+hiding a button in the UI is never the security boundary.
+
+---
+
+### At-a-glance page index
 
 | Page | What you do there |
 |---|---|
@@ -644,7 +823,7 @@ Run from `backend/` (backend) and `frontend/` (JS).
 | Gate | Command | Result |
 |---|---|---|
 | Lint | `ruff check . ../ai` | clean |
-| Backend tests | `pytest` | **117 passed** (coverage of `app` = **79.7%**) |
+| Backend tests | `pytest` | **124 passed** (coverage of `app` = **84%**) |
 | Migrations | `alembic upgrade head` → `alembic current` → `alembic check` | head applied, *No new upgrade operations detected* |
 | Smoke | live uvicorn + `scripts/smoke.py` | **6/6 PASS** |
 | Types | `npx tsc --noEmit` | 0 errors |
@@ -653,9 +832,10 @@ Run from `backend/` (backend) and `frontend/` (JS).
 | Build | `npm run build` | **15/15 routes** |
 | E2E | `npx playwright test` | **1 passed** |
 
-**Backend test files** — `test_api.py`, `test_audit_chain.py`,
-`test_guardrails.py`, `test_logging_redaction.py`, `test_pipeline.py`,
-`test_policy_engine.py`, `test_routing.py` (+ `conftest.py`, `helpers.py`).
+**Backend test files** — `test_api.py`, `test_analytics.py`,
+`test_audit_chain.py`, `test_guardrails.py`, `test_logging_redaction.py`,
+`test_pipeline.py`, `test_policy_engine.py`, `test_routing.py`
+(+ `conftest.py`, `helpers.py`).
 
 **Frontend tests** — `lib/api.test.ts`, `app/login/page.test.tsx`,
 `components/playground/chat-result.test.tsx`,
@@ -666,8 +846,9 @@ register → chat → blocked request → requests history → audit chain verif
 analytics. It registers a fresh organization per run and uses Playwright's
 **bundled Chromium** (no `channel: 'chrome'`).
 
-> Coverage gate in CI is `--cov-fail-under=79`, set just below the measured
-> 79.6% so real regressions fail without flaking on rounding.
+> Coverage gate in CI is `--cov-fail-under=79`, deliberately left a few points
+> below the measured **84%** so real regressions fail the build without the
+> gate flaking on rounding or on a new file's first untested lines.
 
 ---
 
@@ -1148,9 +1329,17 @@ Two workflows, both path-filtered so unrelated changes don't run them:
 
 ## Status
 
-Built and verified end to end: 117 backend tests, 26 frontend tests, a live
-E2E flow through a running stack, clean lint/type/build gates, and migrations
-at head with no drift.
+Built, deployed, and verified end to end.
+
+| | |
+|---|---|
+| **Live console** | <https://sentinelai-iota-swart.vercel.app> |
+| **Live API** | <https://sentinelai-api-ew0b.onrender.com> (`/health`, `/ready`, `/docs`) |
+| **Source** | <https://github.com/Gunjannnn30/sentinelai> @ `master` |
+| **Database** | Neon free Postgres (no expiry) |
+| **Backend tests** | **124 passed**, `app` coverage **84%** |
+| **Frontend tests** | 26 unit tests + Playwright E2E against the live stack |
+| **Gates** | lint, types, build, migrations at head with no drift — all green |
 
 **No `LICENSE` file yet** — until one is added this repository is
 all-rights-reserved by its owner. Add an MIT/Apache-2.0 file before you want
