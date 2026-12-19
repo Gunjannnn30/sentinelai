@@ -161,6 +161,8 @@ is also safer). Everything else in this README follows from that one decision.
 16. [Documentation index](#16-documentation-index)
 17. [Troubleshooting](#17-troubleshooting)
 18. [Design decisions & honest limitations](#18-design-decisions--honest-limitations)
+19. [Skills this repo demonstrates](#19-skills-this-repo-demonstrates)
+20. [Frequently asked questions](#20-frequently-asked-questions)
 
 ---
 
@@ -1324,6 +1326,102 @@ Two workflows, both path-filtered so unrelated changes don't run them:
 - **Single-node audit chain** — the chain is verifiable but not externally
   notarized; export snapshots are your independent anchor.
 - **Evaluations use deterministic metrics only** — no LLM-as-judge.
+
+---
+
+## 19. Skills this repo demonstrates
+
+**Languages**
+- Python 3.11, typed end to end: Pydantic v2 models at the API boundary, SQLAlchemy 2.0 typed ORM models, `from __future__ import annotations` throughout
+- TypeScript in strict mode across the Next.js console
+- SQL written by hand: the Alembic migration, enums and indexes
+- Bash for the one-shot dev script, YAML for the two GitHub Actions workflows
+
+**Frameworks and libraries**
+- FastAPI 0.115 + Pydantic v2 + `pydantic-settings`, Uvicorn, dependency injection for auth and roles
+- SQLAlchemy 2.0 (sync) + Alembic 1.14 + `psycopg` 3; Postgres in Compose, SQLite for local runs
+- `httpx` for every provider call (no vendor SDKs), `itsdangerous` for signed tokens, `email-validator`
+- Redis for shared rate-limit buckets once more than one replica runs
+- Next.js 15 App Router, React 19, Tailwind, `react-hook-form` + Zod, Recharts
+- pytest + `pytest-cov`, ruff, Vitest, Testing Library, Playwright
+
+**Concepts a reader can take away**
+- **Fail closed** routing: a request with no surviving model gets a typed error and no provider call, never a silent fallback
+- Guardrails as pure functions over text (injection scoring, PII detection with a Luhn check, output guard, policy engine), so each one is unit-testable without a web server or a provider
+- **Policy as data** with an explicit severity order (`allow` < `warn` < `mask` < `block`) and versioned edits that snapshot the previous rule
+- A **hash-chained audit log**: each entry hashes the one before it, so any edit breaks verification
+- Privacy by default: prompt content is not stored unless explicitly enabled, and then only in masked form
+- Cookie auth with a CSRF double-submit token, no CORS middleware, first-party cookies through the frontend proxy
+- Deterministic evaluation metrics instead of LLM-as-judge
+
+---
+
+## 20. Frequently asked questions
+
+**Do I need an API key to run this?**
+No. The default provider is `mock`: it answers deterministically and can be told
+to fail on purpose (`forced_error`), which is how the pipeline, guardrail and
+error paths are tested without spending a token. Real providers are opt-in
+through environment configuration.
+
+**Which models can it reach?**
+Five adapter kinds — `openai`, `anthropic`, `gemini`, `ollama` and `mock` — in
+`ai/providers/`, wired up by `ai/providers/registry.py`. An unknown kind raises a
+typed `ProviderError` rather than falling back to something else.
+
+**What happens when a provider errors, or no model qualifies?**
+The request ends with a typed error and no provider call. There is deliberately
+no fallback to "whatever model is available" — that is the usual way a smart
+router becomes a liability.
+
+**Does it store my prompts?**
+Not by default. Set `SENTINEL_STORE_PROMPT_CONTENT=true` to keep them, and even
+then only the masked text is written. The request record, findings, cost and
+model are stored either way.
+
+**Can I prove the audit log has not been edited?**
+Every entry is hashed together with the previous entry, so changing a row breaks
+the chain and verification fails; `backend/tests/test_audit_chain.py` exercises
+exactly that. It is not externally notarized, so an exported snapshot is your
+independent anchor.
+
+**Can I run it without Postgres or Redis?**
+Yes for a local run: SQLite is the default and rate limits live in process
+memory. Set `SENTINEL_REDIS_URL` before running more than one replica, or each
+process keeps its own counters.
+
+**How do I add a policy?**
+Create it in the console at `/policies` or with `POST /api/v1/policies`. A rule
+matches on fields and carries one of four actions: `block` (no provider call at
+all), `mask` (prompt irreversibly masked before the call), `warn` (passes
+through, findings attached) or `allow`. `POST /api/v1/policies/preview` dry-runs
+a prompt against current policy without spending a token.
+
+**How do I add a provider?**
+Implement the adapter interface in `ai/providers/base.py`, add the class to
+`ADAPTER_TYPES` in `ai/providers/registry.py`, then configure it on the
+`/providers` page or in the environment. Secrets stay server-side.
+
+**Does it stream tokens?**
+No. The gateway returns a complete response; there is no SSE or streaming path
+in the code today. Streaming would need the guardrails and the audit write to run
+before the first token leaves, which is a different design.
+
+**How do I run the checks?**
+Backend: `pytest` (124 passed, 84% coverage on `app`) plus `ruff`. Frontend:
+`npm run typecheck`, `npm run lint`, `npm test` (26 unit tests) and Playwright
+E2E against a running stack. CI runs the same commands.
+
+**Why is there no CORS middleware?**
+The console proxies `/api` to the backend, so the browser only ever talks to its
+own origin and cookies stay first-party. Allowing cross-origin requests would
+mean a wider CORS policy and third-party cookie behaviour for no gain.
+
+**What is it deliberately not?**
+Not a hosted service, not a billing system, not an LLM-as-judge evaluator, and
+not externally notarized. Compose and the workflows are authored but were not
+executed on the authoring host, the audit chain is single-node, and the honest
+limitations are listed in [§18](#18-design-decisions--honest-limitations).
 
 ---
 
