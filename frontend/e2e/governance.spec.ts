@@ -49,7 +49,7 @@ test("governance flow: register → chat → block → history → audit → ana
   await expect(page.getByText("Response", { exact: true })).toHaveCount(0);
 
   // 4. Request history lists both calls.
-  await page.getByRole("link", { name: "Requests" }).click();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Requests" }).click();
   await page.waitForURL("**/requests");
   await expect(page.getByRole("heading", { name: "Requests" })).toBeVisible();
   // Scope to the table: the filter dropdowns also contain a "blocked" option,
@@ -57,7 +57,7 @@ test("governance flow: register → chat → block → history → audit → ana
   await expect(page.getByRole("table").getByText("blocked", { exact: true })).toBeVisible();
 
   // 5. Audit log is append-only and the hash chain verifies.
-  await page.getByRole("link", { name: "Audit" }).click();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Audit" }).click();
   await page.waitForURL("**/audit");
   await expect(page.getByText("Audit log")).toBeVisible();
   await page.getByRole("button", { name: "Verify chain" }).click();
@@ -68,7 +68,7 @@ test("governance flow: register → chat → block → history → audit → ana
   ).toContainText(/checked\s+\d+/i);
 
   // 6. Analytics renders without error.
-  await page.getByRole("link", { name: "Analytics" }).click();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Analytics" }).click();
   await page.waitForURL("**/analytics");
   await expect(page.getByText("Analytics", { exact: true })).toBeVisible();
 });
