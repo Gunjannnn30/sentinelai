@@ -62,7 +62,10 @@ export default function RequestsPage() {
     <div>
       <PageHeader
         title="Requests"
-        description="Every gateway call, its policy outcome, and its cost."
+        description="History of every prompt sent through SentinelAI, whether it was allowed, warned, blocked, or errored, and what it cost."
+        whenToUse="Use this to review what happened to a specific call or confirm that your safety rules are catching what you expect."
+        backHref="/playground"
+        backLabel="Try a prompt"
         actions={
           <div className="flex items-center gap-2">
             {anyDemo ? <DemoBadge isDemo /> : null}
@@ -89,10 +92,10 @@ export default function RequestsPage() {
 
       <div className="mb-4 grid gap-3 md:grid-cols-5">
         <div className="grid gap-1.5">
-          <Label htmlFor="f-q">Search</Label>
+          <Label htmlFor="f-q">Request ID</Label>
           <Input
             id="f-q"
-            placeholder="Model, actor, error…"
+            placeholder="Exact or prefix (e.g. a1b2c3)"
             value={filters.q}
             onChange={(e) => {
               setFilters((f) => ({ ...f, q: e.target.value }));

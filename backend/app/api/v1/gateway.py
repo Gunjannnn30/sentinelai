@@ -82,6 +82,11 @@ def chat_completions(
             "blocked_reason": outcome.blocked_reason,
         }
 
+    masked_prompt = (
+        outcome.sanitized_messages[-1]["content"]
+        if outcome.sanitized_messages
+        else None
+    )
     usage = outcome.usage or {}
     return ChatCompletionOut(
         request_id=record.id,
@@ -90,6 +95,7 @@ def chat_completions(
         model=outcome.model,
         provider=outcome.provider,
         content=outcome.content,
+        masked_prompt=masked_prompt,
         latency_ms=outcome.latency_ms,
         usage=UsageOut(
             prompt_tokens=usage.get("prompt_tokens"),

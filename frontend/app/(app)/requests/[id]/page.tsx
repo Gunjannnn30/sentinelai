@@ -48,8 +48,18 @@ export default function RequestDetailPage() {
     <div>
       <PageHeader
         title={`Request ${data.id.slice(0, 8)}…`}
-        description={dateTime(data.created_at)}
-        actions={<DemoBadge isDemo={data.is_demo_data} />}
+        description={`Recorded ${dateTime(data.created_at)}. Shows the safety outcome, routing decision, tokens, and any guardrail findings (never raw unmasked secrets).`}
+        whenToUse="Use this to explain why one request was allowed, masked, blocked, or failed."
+        backHref="/requests"
+        backLabel="Requests"
+        actions={
+          <>
+            <DemoBadge isDemo={data.is_demo_data} />
+            <Link href="/playground" className="text-xs font-medium text-primary underline underline-offset-2">
+              Test another prompt
+            </Link>
+          </>
+        }
       />
 
       <div className="grid gap-4 md:grid-cols-2">

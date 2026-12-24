@@ -104,7 +104,10 @@ export default function ProvidersPage() {
     <div>
       <PageHeader
         title="Providers"
-        description="Upstream model providers. Secrets live server-side, never in the browser."
+        description="Advanced: upstream AI services (OpenAI, Anthropic, Gemini, Ollama, or the built-in simulated mock provider). Secrets stay server-side and are never stored in the database."
+        whenToUse="Use this when connecting a real AI provider or turning a provider on or off. For testing without an API key, keep the built-in mock provider enabled."
+        backHref="/playground"
+        backLabel="Try a prompt"
         actions={
           <Button onClick={() => setCreating(true)} disabled={!isAdmin}>
             Add provider

@@ -103,6 +103,7 @@ export interface ChatCompletionOut {
   model: string | null;
   provider: string | null;
   content: string | null;
+  masked_prompt?: string | null;
   latency_ms: number | null;
   usage: UsageOut;
   findings: SecurityFinding[];
@@ -169,6 +170,7 @@ export interface RequestPage {
 
 export type PolicyField =
   | "prompt_injection_category"
+  | "injection_score"
   | "pii_type"
   | "prompt_contains"
   | "model"

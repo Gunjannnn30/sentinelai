@@ -105,7 +105,10 @@ export default function EvaluationsPage() {
     <div>
       <PageHeader
         title="Evaluations"
-        description="Score models against labelled datasets and compare runs to a baseline."
+        description="Advanced: run saved test datasets through the real gateway pipeline and compare deterministic metrics against a baseline run."
+        whenToUse="Use this before shipping a policy or model change to check for regressions. Scoring is deterministic only (no LLM-as-judge). Test cases are added via the API."
+        backHref="/playground"
+        backLabel="Try a prompt"
       />
       <Tabs
         tabs={[

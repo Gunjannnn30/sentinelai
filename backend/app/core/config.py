@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     anthropic_base_url: str = "https://api.anthropic.com"
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
-    ollama_base_url: str = "http://localhost:11434"
+    ollama_base_url: str = ""  # empty = not configured; fallback used only when explicitly routed
 
     # Development helpers
     allow_dev_login: bool = True  # POST /api/v1/auth/dev-login (never in production)
@@ -113,7 +113,7 @@ class Settings(BaseSettings):
             return self.auth_secret
         return "dev-only-insecure-secret-" + secrets.token_hex(16)
 
-    def provider_keys(self) -> dict[str, str]:
+    def provider_keys(self) -> dict[str, bool]:
         """Presence map for provider credentials — booleans only, no values."""
         return {
             "openai": bool(self.openai_api_key),

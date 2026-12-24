@@ -44,11 +44,12 @@ def _provider_out(db: Session, p: Provider) -> ProviderOut:
     configured = bool(
         (p.secret_ref and __import__("os").environ.get(p.secret_ref))
         or getattr(app_settings, f"{p.kind}_api_key", "")
+        or (p.kind == "ollama" and (p.base_url or app_settings.ollama_base_url))
     )
     return ProviderOut(
         id=p.id, kind=p.kind, name=p.name, base_url=p.base_url,
         secret_ref=p.secret_ref, enabled=p.enabled,
-        configured=configured or p.kind in ("mock", "ollama"), model_count=count,
+        configured=configured or p.kind == "mock", model_count=count,
     )
 
 
@@ -199,7 +200,7 @@ def upsert_member(
     ctx: AuthContext = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ) -> MemberOut:
-    if ctx.role == "admin" and payload.role in ("owner", "admin") and payload.role != ctx.role:
+    if ctx.role == "admin" and payload.role in ("owner", "admin"):
         raise ValidationError("Admins cannot grant owner or admin roles.")
     user = db.execute(select(User).where(User.email == payload.email.lower())).scalar_one_or_none()
     if user is None:
@@ -207,6 +208,8 @@ def upsert_member(
     membership = db.execute(
         select(Membership).where(Membership.org_id == ctx.org_id, Membership.user_id == user.id)
     ).scalar_one_or_none()
+    if membership is not None and ctx.role == "admin" and membership.role in ("owner", "admin"):
+        raise ValidationError("Admins cannot change the role of an existing owner or admin.")
     if membership is None:
         membership = Membership(org_id=ctx.org_id, user_id=user.id, role=payload.role)
         db.add(membership)
@@ -325,17 +328,25 @@ def update_settings(
 # ── Audit ───────────────────────────────────────────────────────────────────
 @router.get("/audit", response_model=dict)
 def list_audit(
-    limit: int = 50, offset: int = 0,
+    limit: int = 50,
+    offset: int = 0,
+    event_type: str | None = None,
+    resource_type: str | None = None,
+    outcome: str | None = None,
     ctx: AuthContext = Depends(require_role("developer")),
     db: Session = Depends(get_db),
 ) -> dict:
     limit = max(1, min(limit, 500))
-    total = db.execute(
-        select(func.count()).select_from(AuditLog).where(AuditLog.org_id == ctx.org_id)
-    ).scalar_one()
+    stmt = select(AuditLog).where(AuditLog.org_id == ctx.org_id)
+    if event_type:
+        stmt = stmt.where(AuditLog.event_type == event_type.strip())
+    if resource_type:
+        stmt = stmt.where(AuditLog.resource_type == resource_type.strip())
+    if outcome:
+        stmt = stmt.where(AuditLog.outcome == outcome.strip())
+    total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     rows = (db.execute(
-        select(AuditLog).where(AuditLog.org_id == ctx.org_id)
-        .order_by(AuditLog.seq.desc()).offset(offset).limit(limit)
+        stmt.order_by(AuditLog.seq.desc()).offset(offset).limit(limit)
     ).scalars().all())
     return {"total": total, "limit": limit, "offset": offset,
             "items": [AuditLogOut.model_validate(r).model_dump() for r in rows]}
@@ -356,13 +367,13 @@ def audit_export(
     ctx: AuthContext = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ) -> Response:
+    if format not in ("csv", "json"):
+        raise ValidationError("format must be 'csv' or 'json'.")
     rows = export_events(db, ctx.org_id)
     append_event(db, org_id=ctx.org_id, event_type="admin.audit_exported",
                  actor_user_id=ctx.user_id, actor_email=ctx.email,
                  resource_type="audit_log", detail={"format": format, "rows": len(rows)})
     db.commit()
-    if format not in ("csv", "json"):
-        raise ValidationError("format must be 'csv' or 'json'.")
     if format == "json":
         import json
 

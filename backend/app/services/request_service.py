@@ -127,7 +127,7 @@ def build_adapter_for(provider: Provider):
         "openai": settings.openai_base_url,
         "anthropic": settings.anthropic_base_url,
         "gemini": settings.gemini_base_url,
-        "ollama": settings.ollama_base_url,
+        "ollama": settings.ollama_base_url or "http://localhost:11434",
     }.get(provider.kind, "")
     return build_adapter(provider.kind, base_url=base_url, api_key=key,
                          timeout=settings.gateway_timeout_seconds)
@@ -226,6 +226,24 @@ def execute_chat(
         ),
     )
 
+    # Store ONLY masked prompt content (never raw unmasked text), and never store
+    # prompt content for blocked requests.
+    sanitized_last = (
+        outcome.sanitized_messages[-1]["content"][:20000]
+        if outcome.sanitized_messages
+        else None
+    )
+    store_this_prompt = (
+        sanitized_last
+        if settings.store_prompt_content and outcome.status != "blocked"
+        else None
+    )
+    store_this_response = (
+        outcome.content[:20000]
+        if settings.store_prompt_content and outcome.status == "success" and outcome.content
+        else None
+    )
+
     record = RequestRecord(
         org_id=org_id,
         project_id=project_id,
@@ -248,10 +266,8 @@ def execute_chat(
         blocked_reason=outcome.blocked_reason,
         prompt_chars=sum(len(m.get("content", "")) for m in messages),
         response_chars=len(outcome.content or ""),
-        prompt_content=(messages[-1]["content"][:20000]
-                        if settings.store_prompt_content and messages else None),
-        response_content=(outcome.content[:20000]
-                          if settings.store_prompt_content and outcome.content else None),
+        prompt_content=store_this_prompt,
+        response_content=store_this_response,
     )
     db.add(record)
     db.flush()

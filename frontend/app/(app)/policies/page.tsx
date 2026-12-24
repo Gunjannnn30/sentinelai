@@ -42,6 +42,7 @@ const EMPTY_POLICY: PolicyIn = {
 
 const FIELDS: PolicyField[] = [
   "prompt_injection_category",
+  "injection_score",
   "pii_type",
   "prompt_contains",
   "model",
@@ -59,7 +60,8 @@ export default function PoliciesPage() {
   const { toast } = useToast();
   const { data, error, loading, refetch } = useApi<PolicyOut[]>(`${API_V1}/policies`);
 
-  const canWritePolicies = canWrite(me?.role);
+  const canPreview = canWrite(me?.role);
+  const canEditPolicies = canAdmin(me?.role);
   const canDelete = canAdmin(me?.role);
 
   const [editing, setEditing] = useState<PolicyIn | null>(null);
@@ -170,18 +172,26 @@ export default function PoliciesPage() {
     <div>
       <PageHeader
         title="Policies"
-        description="Guardrail rules evaluated on every request, in order."
+        description="Safety rules written as versioned data. Each rule decides whether a matching prompt is allowed, warned, masked, or blocked."
+        whenToUse="Use this when you want to adjust what SentinelAI warns about, masks, or blocks — and preview the rule safely before saving."
+        backHref="/playground"
+        backLabel="Try a prompt"
         actions={
-          <Button onClick={openCreate} disabled={!canWritePolicies}>
+          <Button onClick={openCreate} disabled={!canEditPolicies}>
             New policy
           </Button>
         }
       />
-      {!canWritePolicies ? (
-        <p className="mb-4 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-          Your role can view policies but not change them.
-        </p>
-      ) : null}
+      <p className="mb-4 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">Important limit:</span>{" "}
+        Policies evaluate deterministic patterns and scores — they reduce risk
+        but cannot guarantee preventing every prompt injection or secret leak.
+        {!canEditPolicies ? (
+          <span>
+            {" "}Your role ({me?.role}) can view{canPreview ? " and preview" : ""} policies; creating, editing, or deleting requires an admin or owner.
+          </span>
+        ) : null}
+      </p>
 
       {loading ? (
         <TableSkeleton rows={4} />
@@ -209,10 +219,10 @@ export default function PoliciesPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={!canWritePolicies}
+                      disabled={!canPreview}
                       onClick={() => openEdit(policy)}
                     >
-                      Edit
+                      {canEditPolicies ? "Edit" : "Preview"}
                     </Button>
                     <Button
                       variant="destructive"
@@ -251,7 +261,7 @@ export default function PoliciesPage() {
           description="Preview the draft against a sample prompt before saving."
           footer={
             <>
-              {canWritePolicies ? (
+              {canEditPolicies ? (
                 <Button onClick={() => void save()} disabled={saving || !editing.name.trim()}>
                   {saving ? "Saving…" : editingId ? "Save changes" : "Create policy"}
                 </Button>
@@ -419,7 +429,7 @@ export default function PoliciesPage() {
               size="sm"
               className="justify-self-start"
               onClick={() => void runPreview()}
-              disabled={previewing || !canWritePolicies}
+              disabled={previewing || !canPreview}
             >
               {previewing ? "Previewing…" : "Run preview"}
             </Button>

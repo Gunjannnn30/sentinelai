@@ -47,7 +47,13 @@ export default function AnalyticsPage() {
   if (error) {
     return (
       <div>
-        <PageHeader title="Analytics" description="Spend, model health, and guardrail activity." />
+        <PageHeader
+          title="Analytics"
+          description="Spend, model health, and guardrail activity over the last 30 days."
+          whenToUse="Use this to spot spending trends, blocked-prompt spikes, or unreliable models."
+          backHref="/"
+          backLabel="Overview"
+        />
         <ErrorBanner error={error} onRetry={() => { costs.refetch(); security.refetch(); models.refetch(); }} />
       </div>
     );
@@ -57,7 +63,10 @@ export default function AnalyticsPage() {
     <div>
       <PageHeader
         title="Analytics"
-        description="Spend, model health, and guardrail activity."
+        description="Spend, model health, and guardrail activity over the last 30 days."
+        whenToUse="Use this to spot spending trends, blocked-prompt spikes, or unreliable models. Mock/simulated models report $0.00 cost."
+        backHref="/"
+        backLabel="Overview"
         actions={<DemoBadge isDemo={Boolean(models.data?.demo_data_included)} />}
       />
 

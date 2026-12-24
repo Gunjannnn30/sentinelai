@@ -3,6 +3,7 @@
 // Client-side filtering layer on top of the server query. The backend already
 // supports q/status/policy_outcome/model/error_category/days; this hook keeps
 // the URL-independent UI state and exposes applyClientFilters for tests.
+import Link from "next/link";
 import type { RequestOut } from "@/lib/types";
 import {
   Table,
@@ -76,21 +77,21 @@ export function RequestsTable({ items }: { items: RequestOut[] }) {
         {items.map((item) => (
           <TableRow key={item.id}>
             <TableCell>
-              <a
+              <Link
                 className="text-primary underline underline-offset-2"
                 href={`/requests/${item.id}`}
               >
                 {dateTime(item.created_at)}
-              </a>
+              </Link>
               <DemoBadge isDemo={item.is_demo_data} className="ml-2" />
             </TableCell>
             <TableCell>
-              <a
+              <Link
                 className="text-primary underline underline-offset-2"
                 href={`/requests/${item.id}`}
               >
                 {item.model_key ?? "—"}
-              </a>
+              </Link>
             </TableCell>
             <TableCell>{item.provider_kind ?? "—"}</TableCell>
             <TableCell>

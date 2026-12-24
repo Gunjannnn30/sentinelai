@@ -59,9 +59,9 @@ services:
       # Hard production posture — see README §8 and §14.1.
       - key: SENTINEL_ALLOW_DEV_LOGIN
         value: "false"
-      # Flip to "true" only if you want the labelled demo org/user seeded on
-      # first boot so the console has something to show. Keep "false" for real
-      # production data.
+      # Demo-only flag: currently enabled for the public sandbox deployment so
+      # visitors can explore with simulated responses. Set to "false" before
+      # handling any real production data.
       - key: SENTINEL_SEED_DEMO_DATA
         value: "true"
       - key: SENTINEL_STORE_PROMPT_CONTENT

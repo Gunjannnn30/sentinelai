@@ -26,7 +26,7 @@ import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { API_V1, apiFetch, qs } from "@/lib/api";
 import type { AuditPage, AuditVerifyOut } from "@/lib/types";
-import { canAdmin } from "@/lib/role";
+import { canAdmin, canWrite } from "@/lib/role";
 import { dateTime } from "@/lib/format";
 
 const LIMIT = 25;
@@ -35,6 +35,7 @@ export default function AuditPage() {
   const { me } = useAuth();
   const { toast } = useToast();
   const isAdmin = canAdmin(me?.role);
+  const canVerify = canWrite(me?.role);
 
   const [filters, setFilters] = useState({ eventType: "", resourceType: "", outcome: "" });
   const [offset, setOffset] = useState(0);
@@ -70,10 +71,13 @@ export default function AuditPage() {
     <div>
       <PageHeader
         title="Audit log"
-        description="Append-only, hash-chained record of every governed action."
+        description="Advanced: append-only, hash-chained record of governed actions inside your organization."
+        whenToUse="Use this to inspect who changed a policy or ran a request, verify whether stored rows still match the hash chain, or export a snapshot for external review."
+        backHref="/"
+        backLabel="Overview"
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => void verify()} disabled={!isAdmin || verifying}>
+            <Button variant="outline" onClick={() => void verify()} disabled={!canVerify || verifying}>
               {verifying ? "Verifying…" : "Verify chain"}
             </Button>
             <Button
@@ -86,11 +90,16 @@ export default function AuditPage() {
           </div>
         }
       />
-      {!isAdmin ? (
-        <p className="mb-4 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-          Chain verification and export require the admin role.
-        </p>
-      ) : null}
+      <p className="mb-4 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">What this guarantees:</span>{" "}
+        The hash chain makes accidental or single-row database edits detectable
+        (tamper-evidence), not impossible (not cryptographic signing or
+        immutable WORM storage). Export CSV snapshots periodically as an
+        independent record.{" "}
+        {!isAdmin ? (
+          <span>Exporting CSV requires the admin role.</span>
+        ) : null}
+      </p>
 
       {verifyResult ? (
         <div

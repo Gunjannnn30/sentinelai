@@ -1,10 +1,11 @@
 "use client";
 
-// Sidebar + top bar shell. Client component: nav highlighting and the auth
-// gate both need interactivity.
+// Sidebar + top bar shell. Core views help app teams put a safety layer in
+// front of an LLM and understand decisions; engineering internals live in a
+// clearly labelled Advanced section.
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { SystemStatus } from "@/components/system-status";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -14,21 +15,25 @@ import { canAdmin, canWrite } from "@/lib/role";
 interface NavItem {
   href: string;
   label: string;
+  hint: string;
   /** Minimum role required to see the entry. */
   min?: "developer" | "admin";
 }
 
-const NAV: NavItem[] = [
-  { href: "/", label: "Overview" },
-  { href: "/playground", label: "Playground" },
-  { href: "/requests", label: "Requests" },
-  { href: "/policies", label: "Policies", min: "developer" },
-  { href: "/models", label: "Models", min: "developer" },
-  { href: "/providers", label: "Providers", min: "developer" },
-  { href: "/analytics", label: "Analytics" },
-  { href: "/evaluations", label: "Evaluations" },
-  { href: "/audit", label: "Audit", min: "developer" },
-  { href: "/settings", label: "Settings", min: "admin" },
+const CORE_NAV: NavItem[] = [
+  { href: "/", label: "Overview", hint: "Summary" },
+  { href: "/playground", label: "Playground", hint: "Test a prompt" },
+  { href: "/requests", label: "Requests", hint: "Decision log" },
+  { href: "/policies", label: "Policies", hint: "Safety rules", min: "developer" },
+  { href: "/analytics", label: "Analytics", hint: "Spend & alerts" },
+];
+
+const ADVANCED_NAV: NavItem[] = [
+  { href: "/providers", label: "Providers", hint: "API connections", min: "developer" },
+  { href: "/models", label: "Models", hint: "Routing allowlist", min: "developer" },
+  { href: "/evaluations", label: "Evaluations", hint: "Regression checks" },
+  { href: "/audit", label: "Audit", hint: "Verify & export", min: "developer" },
+  { href: "/settings", label: "Settings", hint: "Org & roles", min: "admin" },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -36,10 +41,16 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function allowItem(item: NavItem, role: string | undefined): boolean {
+  if (!item.min) return true;
+  return item.min === "admin" ? canAdmin(role as never) : canWrite(role as never);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { me, loading, logout } = useAuth();
+  const [advancedOpenMobile, setAdvancedOpenMobile] = useState(false);
 
   useEffect(() => {
     if (!loading && !me) router.replace("/login");
@@ -64,36 +75,98 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!me) return null;
 
+  const coreItems = CORE_NAV.filter((item) => allowItem(item, me.role));
+  const advancedItems = ADVANCED_NAV.filter((item) => allowItem(item, me.role));
+  const inAdvanced = advancedItems.some((item) => isActive(pathname, item.href));
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="w-full shrink-0 border-b bg-card md:min-h-screen md:w-56 md:border-b-0 md:border-r">
+      <aside className="w-full shrink-0 border-b bg-card md:min-h-screen md:w-60 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between p-4">
-          <Link href="/" className="text-lg font-bold tracking-tight">
-            Sentinel<span className="text-primary">AI</span>
+          <Link href="/" className="leading-tight">
+            <span className="block text-lg font-bold tracking-tight">
+              Sentinel<span className="text-primary">AI</span>
+            </span>
+            <span className="block text-[11px] text-muted-foreground">
+              AI safety gateway
+            </span>
           </Link>
           <div className="md:hidden">
             <SystemStatus />
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto p-2 md:flex-col md:overflow-visible">
-          {NAV.filter(
-            (item) =>
-              !item.min ||
-              (item.min === "admin" ? canAdmin(me.role) : canWrite(me.role)),
-          ).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(pathname, item.href) ? "page" : undefined}
-              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                isActive(pathname, item.href)
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+
+        <nav aria-label="Primary navigation" className="flex flex-col gap-3 p-2">
+          <div className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
+            {coreItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                className={`shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive(pathname, item.href)
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                }`}
+              >
+                <span className="block">{item.label}</span>
+                <span
+                  className={`hidden text-[11px] font-normal md:block ${
+                    isActive(pathname, item.href)
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground/80"
+                  }`}
+                >
+                  {item.hint}
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {advancedItems.length > 0 ? (
+            <div className="border-t pt-2">
+              <button
+                type="button"
+                aria-expanded={advancedOpenMobile || inAdvanced}
+                onClick={() => setAdvancedOpenMobile((open) => !open)}
+                className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground md:pointer-events-none"
+              >
+                <span>Advanced (Engineering)</span>
+                <span aria-hidden="true" className="text-[10px] md:hidden">
+                  {advancedOpenMobile || inAdvanced ? "▴" : "▾"}
+                </span>
+              </button>
+              <div
+                className={`mt-1 gap-1 overflow-x-auto md:flex md:flex-col md:overflow-visible ${
+                  advancedOpenMobile || inAdvanced ? "flex" : "hidden"
+                }`}
+              >
+                {advancedItems.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                    className={`shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors ${
+                      isActive(pathname, item.href)
+                        ? "bg-primary font-medium text-primary-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    }`}
+                  >
+                    <span className="block">{item.label}</span>
+                    <span
+                      className={`hidden text-[11px] font-normal md:block ${
+                        isActive(pathname, item.href)
+                          ? "text-primary-foreground/80"
+                          : "text-muted-foreground/80"
+                      }`}
+                    >
+                      {item.hint}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </nav>
       </aside>
 

@@ -1,25 +1,67 @@
 # SentinelAI
 
-**An open-source AI governance & security platform.** A production-shaped
-gateway that sits between your application and any LLM provider and decides —
-per request — whether a prompt may proceed, what must be redacted, which model
-it may reach, and what gets written to a tamper-evident audit trail.
-
-If you are putting an LLM into a product and you need to answer *"who sent
-what, which policy allowed it, which model answered, what did it cost, and has
-anyone edited the log since?"* — this is that layer.
+**SentinelAI is a safety and governance gateway for software teams adding an LLM (AI chatbot/model) to their product: it sits between your app and the AI provider to check prompts, mask common secrets, enforce versioned rules, choose an allowed model, and record decisions in a tamper-evident log.**
 
 ```
    your app ──▶ ┌────────────────────────── SentinelAI ──────────────────────────┐
                 │  auth ─ rate limit ─ guardrails ─ policy ─ router ─ provider   │
                 │                       │                                        │
                 │                       ▼                                        │
-                │     request record + security events + hash-chained audit log  │
+                │   request record + security events + hash-chained audit log    │
                 └─────────────────────────────────────────────────────────────────┘
                                             │
                                             ▼
-                          mock | OpenAI | Anthropic | Gemini | Ollama
+                          mock (demo) | OpenAI | Anthropic | Gemini | Ollama
 ```
+
+## Quick Start for Beginners
+
+- **Live console:** <https://sentinelai-iota-swart.vercel.app> (register a new workspace to get your own isolated sandbox — no API key needed)
+- **Live API:** <https://sentinelai-api-ew0b.onrender.com> (`/health`, `/ready`, `/docs`) — runs on a free Render tier that sleeps after ~15 minutes idle (first wake takes ~30–60 s)
+- **Try it safely:** Open **Playground** and click one of the built-in fake examples (*Normal prompt*, *Mask fake email & phone*, *Blocked injection*, *Blocked fake key*). Do **not** paste real passwords or customer data.
+- **Demo account note:** Local development seeds a dev-only demo organization when `SENTINEL_SEED_DEMO_DATA=true` (see [§5.4](#54-first-login)). Public/shared deployments should disable demo seeding (`SENTINEL_SEED_DEMO_DATA=false`) and `SENTINEL_ALLOW_DEV_LOGIN=false`; we do **not** advertise hardcoded credentials as production access.
+
+### Where your prompt data goes & what gets stored
+
+1. **Browser → Next.js console proxy → FastAPI backend:** Your browser only talks to one origin. `frontend/middleware.ts` forwards `/api/*` to the backend server-side so auth cookies stay first-party.
+2. **Guardrails run before any provider call:** Common PII/secret patterns (email, phone, Luhn-checked credit cards, API key/JWT shapes) are replaced with placeholders like `[EMAIL_1]` and prompt-injection rules are scored.
+3. **Storage:** By default, **`SENTINEL_STORE_PROMPT_CONTENT=false`**, so prompt and response text are **not** stored in the database — only metadata (status, policy outcome, tokens, cost estimate, rule names, timestamps). When `SENTINEL_STORE_PROMPT_CONTENT=true`, **only the masked prompt** is stored, and **blocked requests store no prompt or response text**.
+4. **Mock vs real providers:** Out of the box, only the built-in **mock** provider is enabled. Every mock response is labeled `demo: true` / **Simulated / demo data** and priced at `$0.00`. Real providers (`openai`, `anthropic`, `gemini`, `ollama`) are called only when server-side env credentials/URLs are configured.
+
+### Simple request example
+
+```bash
+# Run locally or replace BASE with your deployment URL
+BASE=http://127.0.0.1:8123/api/v1
+
+# 1. Register a sandbox account (sets sentinel_session + sentinel_csrf cookies)
+curl -c jar.txt -X POST "$BASE/auth/register" \
+  -H 'Content-Type: application/json' \
+  -d '{"org_name":"My Sandbox","full_name":"Alex","email":"alex@example.com","password":"change-this-pass"}'
+
+# 2. Extract the CSRF cookie and call the gateway
+CSRF=$(awk '$6=="sentinel_csrf" {print $7}' jar.txt)
+curl -b jar.txt -X POST "$BASE/chat/completions" \
+  -H 'Content-Type: application/json' -H "X-CSRF-Token: $CSRF" \
+  -d '{"messages":[{"role":"user","content":"Email alex@example.com tomorrow"}]}'
+```
+
+Expected: HTTP `200` with `demo: true`, `policy_outcome: "warn"`, `masked_prompt: "Email [EMAIL_1] tomorrow"`, and a `request_id` you can inspect under **Requests**.
+
+### What SentinelAI does *not* guarantee (honest limitations)
+
+- **Masking is risk reduction, not a guarantee:** Regex patterns catch common formats (emails, phone numbers, Luhn-valid cards, vendor-shaped API keys, JWTs) but miss unstructured personal data (names, addresses, custom tokens) and novel obfuscations.
+- **Injection detection is a heuristic signal, not proof:** Determined attackers can bypass regex rules via paraphrasing, encoding, or multi-turn framing; legitimate security text can trigger false positives.
+- **Hash-chained audit log is tamper-*evident*, not immutable:** Editing or deleting a single DB row breaks `GET /api/v1/admin/audit/verify`. It is **not** cryptographically signed or WORM storage — someone with direct DB write access could rewrite the entire chain unless you export CSV/JSON snapshots externally.
+- **Rate limits are in-process** unless `SENTINEL_REDIS_URL` is configured.
+- **Evaluations are deterministic only** (no LLM-as-judge).
+
+### Navigation at a glance
+
+- **Core (App Teams):** `Overview` (30-day summary + 3-step guide) · `Playground` (try safe prompts & see masking) · `Requests` (decision history & per-request detail) · `Policies` (safety rules & dry-run preview) · `Analytics` (spend, blocks & model health)
+- **Advanced (Engineering):** `Providers` (API connections & `secret_ref`) · `Models` (routing allowlist & priority) · `Evaluations` (offline regression datasets/runs) · `Audit` (verify & export hash chain) · `Settings` (retention, rate limits, budget & roles)
+
+---
 
 - **Backend** — FastAPI + Pydantic v2 + SQLAlchemy 2 + Alembic (`backend/`)
 - **Domain library** — framework-free AI logic, importable with zero web stack (`ai/`)
@@ -50,25 +92,27 @@ single request*:
 
 1. **Checks it** — looks for passwords, credit cards, social security numbers,
    and attempts to trick the model.
-2. **Hides what it finds** — replaces secrets with `***` *before* anything
-   leaves your server, in a way that cannot be undone.
+2. **Hides common patterns it finds** — replaces matched secrets (emails,
+   phones, card numbers, API key/JWT shapes) with placeholders like `[EMAIL_1]`
+   *before* calling a provider. Masking is one-way (no original value is stored
+   for recovery), though regex matching cannot guarantee catching every secret.
 3. **Decides** — applies your rules ("block anything with an SSN", "never let
    the sales team use the expensive model") and either lets it through, warns,
    or blocks it outright.
 4. **Picks a model** — chooses which AI actually answers, based on what the
    task needs and what it costs.
-5. **Writes it down** — records every decision in a log that cannot be quietly
-   edited after the fact.
+5. **Writes it down** — records every decision in a hash-chained log so
+   single-row edits or deletions become detectable when verified (tamper-evident,
+   not immutable storage).
 
 If you have ever been asked *"who sent what, which rule allowed it, which model
 answered, what did it cost, and has anyone tampered with the log?"* — this is
 the component that answers all five.
 
 > **Just want to see it?** Jump straight to the
-> [screenshot tour](#6-using-the-console--a-guided-visual-tour) — eleven pages
-> of the running app, each explained. Live at
-> <https://sentinelai-iota-swart.vercel.app>, sign in as `demo@sentinelai.dev`
-> / `demo-password-123`.
+> [screenshot tour](#6-using-the-console--a-guided-visual-tour) or open
+> <https://sentinelai-iota-swart.vercel.app> and click **Create account** to
+> spin up your own isolated sandbox workspace.
 
 ### The vocabulary, one term at a time
 
@@ -419,17 +463,15 @@ cookies stay first-party. See [§7](#7-http-api) for why this matters.
 
 ### 5.4 First login
 
-On first boot with an empty database and `SENTINEL_SEED_DEMO_DATA=true`
-(the default), the app seeds a demo organization, user, policies and provider —
-**every seeded row is flagged `is_demo_data`** and named "…(Demo)":
+On local first boot with an empty database and `SENTINEL_SEED_DEMO_DATA=true`
+(the default in local development), the app seeds a dev-only demo organization,
+user, policies and simulated mock provider — **every seeded row is flagged
+`is_demo_data`** and named "…(Demo)". See `backend/app/services/seed.py` for
+the local-only dev constants.
 
-| Field | Value |
-|---|---|
-| Email | `demo@sentinelai.dev` |
-| Password | `demo-password-123` |
-
-**This account is development-only.** Set `SENTINEL_SEED_DEMO_DATA=false`
-and `SENTINEL_ALLOW_DEV_LOGIN=false` before any shared deployment.
+**Never rely on seeded demo accounts on a shared deployment.** Set
+`SENTINEL_SEED_DEMO_DATA=false` and `SENTINEL_ALLOW_DEV_LOGIN=false` before
+handling any real data.
 
 ---
 
@@ -438,21 +480,21 @@ and `SENTINEL_ALLOW_DEV_LOGIN=false` before any shared deployment.
 The screenshots below are of the **real, running app**, not mock-ups. Follow
 them in order: they mirror exactly what you see the first time you sign in.
 
-> **Log in first.** Open <https://sentinelai-iota-swart.vercel.app/login> (or
-> `http://localhost:3000/login` locally) and use the seeded demo account:
-> **`demo@sentinelai.dev`** / **`demo-password-123`**. Every row of demo data
-> is tagged with a yellow **Demo** badge and named "…(Demo)", so you can never
-> mistake it for real traffic. Prefer to start clean? Register your own account
-> from the same page — you get a brand-new empty organization.
+> **Create your own sandbox workspace.** Open
+> <https://sentinelai-iota-swart.vercel.app/login> (or
+> `http://localhost:3000/login` locally), switch to **Create account**, and
+> register with any test email to get a brand-new isolated organization with the
+> simulated mock provider ready to go. Every row of mock data is tagged with a
+> yellow **Demo** badge so you cannot mistake it for real traffic.
 
 ### 6.1 `/login` — the door in
 
 ![Login page](docs/images/01-login.png)
 
-Two buttons, one job. **Sign in** is for an existing account; **Create
-account** mints a brand-new *organization* (tenant) with you as its `owner`.
-The demo credentials are printed on the page itself so nobody has to hunt
-through documentation for them.
+Two tabs, one job. **Sign in** is for an existing account; **Create account**
+mints a brand-new *organization* (tenant) with you as its `owner`, plus the
+built-in simulated mock provider so you can test safely without an API key.
+(Hardcoded demo credentials are intentionally omitted from the live login screen.)
 
 *Why a separate org per registration?* Because SentinelAI is **multi-tenant**:
 every database row carries an `org_id`, and every query is filtered by the org
@@ -765,7 +807,8 @@ Full detail: [`docs/SECURITY.md`](docs/SECURITY.md) ·
 - **Secrets** — never logged (structured-logger redaction is tested by
   `test_logging_redaction.py`), never stored in the DB, referenced by name.
 - **Prompt content** — off by default (`SENTINEL_STORE_PROMPT_CONTENT=false`);
-  when on, only the **masked** form is persisted.
+  when on, only the **masked** prompt text is persisted, and blocked requests
+  store neither prompt nor response text.
 - **Audit integrity** — hash chain, per-org sequence, verifiable and
   exportable; retention 365 days by default.
 - **Supply chain** — pinned action SHAs/tags in CI, pinned image tags in
@@ -1034,10 +1077,10 @@ CSRF (you have no session cookie yet), so it returns `200` and hands you a
 `csrf_token`. The protection bites on every request *after* login:
 
 ```bash
-# 1. Log in. Keep the cookies, capture the token it returns.
-curl -c jar.txt -s -X POST https://sentinelai-iota-swart.vercel.app/api/v1/auth/login \
+# 1. Register a temporary test account (or sign in with your own account)
+curl -c jar.txt -s -X POST https://sentinelai-iota-swart.vercel.app/api/v1/auth/register \
   -H 'Content-Type: application/json' \
-  -d '{"email":"demo@sentinelai.dev","password":"demo-password-123"}' | jq -r .csrf_token
+  -d '{"org_name":"Smoke Check","full_name":"Test","email":"smoke-unique@example.com","password":"change-this-password"}' | jq -r .csrf_token
 
 # 2. Try a state-changing call WITHOUT the token -> expect HTTP 403 csrf_failed
 curl -b jar.txt -s -X POST https://sentinelai-iota-swart.vercel.app/api/v1/auth/logout
@@ -1047,8 +1090,7 @@ If step 2 prints `"code": "csrf_failed"` you have confirmed the whole path:
 Vercel serving the app, the proxy forwarding to Render, Render reaching Neon,
 and the backend still refusing to act on an unauthenticated write.
 
-Then sign in as the seeded demo org — `demo@sentinelai.dev` /
-`demo-password-123` — or register your own account from the login page.
+Then register your own sandbox account from the login page.
 
 **How the backend was provisioned** (for reference, not to repeat): scripted
 against `https://api.render.com/v1` with a personal API key — `GET /owners`

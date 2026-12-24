@@ -25,6 +25,7 @@ export default function SettingsPage() {
   const { me, refresh } = useAuth();
   const { toast } = useToast();
   const isAdmin = canAdmin(me?.role);
+  const isOwner = me?.role === "owner";
 
   const settings = useApi<OrgSettings>(`${API_V1}/admin/settings`);
   const members = useApi<MemberOut[]>(`${API_V1}/admin/members`);
@@ -76,7 +77,10 @@ export default function SettingsPage() {
     <div>
       <PageHeader
         title="Settings"
-        description="Organization profile, retention, limits, and members."
+        description="Advanced: workspace retention, per-minute rate limit, monthly budget target, members, and projects."
+        whenToUse="Use this when configuring org-wide limits or managing who can view, preview, or administer policies."
+        backHref="/"
+        backLabel="Overview"
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -92,20 +96,20 @@ export default function SettingsPage() {
             ) : draft ? (
               <div className="grid gap-4">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="s-name">Name</Label>
+                  <Label htmlFor="s-name">Name (read-only)</Label>
                   <Input
                     id="s-name"
                     value={draft.name}
-                    disabled={!isAdmin}
+                    disabled
                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="s-slug">Slug</Label>
+                  <Label htmlFor="s-slug">Slug (read-only)</Label>
                   <Input
                     id="s-slug"
                     value={draft.slug}
-                    disabled={!isAdmin}
+                    disabled
                     onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
                   />
                 </div>
@@ -237,7 +241,7 @@ export default function SettingsPage() {
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         title="Add member"
-        description="Admins cannot grant the owner role — that stays with the current owner."
+        description="The user must already have registered an account. Only owners can grant the admin role; owner transfer is not supported here."
         footer={
           <>
             <Button onClick={() => void addMember()} disabled={!invite.email.trim()}>
@@ -267,7 +271,7 @@ export default function SettingsPage() {
           >
             <option value="viewer">viewer</option>
             <option value="developer">developer</option>
-            <option value="admin">admin</option>
+            {isOwner ? <option value="admin">admin</option> : null}
           </Select>
         </div>
       </Dialog>

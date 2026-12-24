@@ -73,9 +73,18 @@ export default function LoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-xl">SentinelAI</CardTitle>
-          <CardDescription>Sign in to your workspace or create one.</CardDescription>
+          <CardDescription>
+            A safety and governance gateway you put between your app and any AI
+            model to check prompts, mask common secrets, apply rules, and log
+            decisions.
+          </CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+            Create an account to get your own isolated sandbox workspace with a
+            built-in simulated model (no API key needed). Responses from the
+            mock provider are always marked <span className="font-medium text-foreground">Simulated / demo data</span>.
+          </div>
           <Tabs
             tabs={[
               { value: "login", label: "Sign in" },

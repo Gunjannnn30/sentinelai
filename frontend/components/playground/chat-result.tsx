@@ -70,6 +70,21 @@ export function ChatResult({ result }: { result: ChatCompletionOut }) {
           </div>
         ) : null}
 
+        {result.masked_prompt ? (
+          <div className="space-y-1">
+            <h4 className="text-sm font-medium">Masked prompt sent to provider</h4>
+            <p className="text-xs text-muted-foreground">
+              Matched patterns are replaced with placeholders like{" "}
+              <span className="font-mono">[EMAIL_1]</span> before anything
+              leaves the gateway. Pattern matching does not guarantee catching
+              all personal data (for example names or free-form secrets).
+            </p>
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-3 font-mono text-xs">
+              {result.masked_prompt}
+            </pre>
+          </div>
+        ) : null}
+
         {result.findings.length > 0 ? (
           <div className="space-y-2">
             <h4 className="text-sm font-medium">Security findings</h4>

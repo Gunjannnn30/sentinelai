@@ -81,7 +81,10 @@ export default function ModelsPage() {
     <div>
       <PageHeader
         title="Models"
-        description="Allowlisted models and their routing priority."
+        description="Advanced: the allowlist of models the router is permitted to pick, with priority, capabilities, and cost estimates."
+        whenToUse="Use this to register a new model on a configured provider or inspect why one model is preferred over another."
+        backHref="/playground"
+        backLabel="Try a prompt"
         actions={
           <Button onClick={() => setCreating(true)} disabled={!isAdmin}>
             Add model

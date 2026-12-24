@@ -116,6 +116,7 @@ class ChatCompletionOut(BaseModel):
     model: str | None = None
     provider: str | None = None
     content: str | None = None
+    masked_prompt: str | None = None
     latency_ms: int | None = None
     usage: UsageOut = Field(default_factory=UsageOut)
     findings: list[SecurityFinding] = Field(default_factory=list)
@@ -180,6 +181,7 @@ class RequestPage(BaseModel):
 class PolicyCondition(BaseModel):
     field: Literal[
         "prompt_injection_category",
+        "injection_score",
         "pii_type",
         "prompt_contains",
         "model",
