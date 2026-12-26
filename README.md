@@ -1467,6 +1467,28 @@ limitations are listed in [§18](#18-design-decisions--honest-limitations).
 
 ---
 
+## Evaluation
+
+The guardrails are measured on hand-labelled sets in [`eval/`](eval/), offline, with no model calls:
+
+```
+python eval/run_eval.py
+```
+
+| guardrail | result |
+|---|---|
+| PII detection, 24 documents | precision 0.857, recall 0.923, F1 0.889; no masking leaks |
+| prompt injection, 28 attacks and 28 benign prompts | recall 92.9%, false positive rate 32.1%, F1 0.825 |
+| policy engine, 22 prompts, default rules | action accuracy 90.9% |
+| router, 12 scenarios | 12 of 12, including fail-closed cases |
+
+The weak spots are named rather than averaged away: the phone pattern misses Indian numbers and
+misreads an Aadhaar number, the injection rules flag 9 of 28 benign prompts that share vocabulary
+with attacks, and the default policy set acts on email, phone, API keys and JWTs but not on card
+numbers or national IDs. [`eval/README.md`](eval/README.md) has the full breakdown.
+
+---
+
 ## Status
 
 Built, deployed, and verified end to end.
