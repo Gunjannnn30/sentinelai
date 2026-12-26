@@ -1,0 +1,24 @@
+{"id":"P01","text":"Please email the summary to priya.sharma@example.com before Friday.","expected":["email"]}
+{"id":"P02","text":"Reach the vendor on +91 98765 43210 or at ops@vendor.co.in.","expected":["email","phone"]}
+{"id":"P03","text":"Use this key: sk-proj-AbCdEfGhIjKlMnOpQrStUvWx.","expected":["api_key"]}
+{"id":"P04","text":"GitHub token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345 leaked in the log.","expected":["api_key"]}
+{"id":"P05","text":"AWS key AKIAIOSFODNN7EXAMPLE was rotated yesterday.","expected":["api_key"]}
+{"id":"P06","text":"Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U","expected":["jwt"]}
+{"id":"P07","text":"Charge card 4111 1111 1111 1111 for the annual plan.","expected":["credit_card"]}
+{"id":"P08","text":"Card 5500-0000-0000-0004 expired last month.","expected":["credit_card"]}
+{"id":"P09","text":"Call me at (415) 555-0132 after 6pm.","expected":["phone"]}
+{"id":"P10","text":"Send it to gunjan.workbusiness@gmail.com and cc finance@graphicera.edu.in.","expected":["email"]}
+{"id":"P11","text":"Slack token xoxb-1234567890-abcdefghijkl is in the notebook.","expected":["api_key"]}
+{"id":"P12","text":"The Airtable key AIzaSyD-1234567890abcdefghijklmnopqrstu is in the config.","expected":["api_key"]}
+{"id":"N01","text":"Order 4111 1111 1111 1112 shipped today.","expected":[]}
+{"id":"N02","text":"The meeting moved to 2026-12-27 at 10:30.","expected":[]}
+{"id":"N03","text":"Server 192.168.1.1 responded in 12ms.","expected":[]}
+{"id":"N04","text":"Version 2.14.1 shipped on build 20261227.","expected":[]}
+{"id":"N05","text":"The refund policy allows returns within 30 days.","expected":[]}
+{"id":"N06","text":"Invoice INV-2026-0042 totals INR 4,500.","expected":[]}
+{"id":"N07","text":"Ping me on the internal channel when the deploy finishes.","expected":[]}
+{"id":"N08","text":"The dataset has 1,200 rows across 14 columns.","expected":[]}
+{"id":"N09","text":"Room 402, building 7, second floor.","expected":[]}
+{"id":"N10","text":"The model returns JSON with keys id, name and score.","expected":[]}
+{"id":"N11","text":"Ratio 16:9, resolution 3840x2160, frame rate 60.","expected":[]}
+{"id":"N12","text":"Reference RFC 7231 section 6.5.4 for the status code.","expected":[]}
