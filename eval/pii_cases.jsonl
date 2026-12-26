@@ -1,14 +1,14 @@
 {"id":"P01","text":"Please email the summary to priya.sharma@example.com before Friday.","expected":["email"]}
 {"id":"P02","text":"Reach the vendor on +91 98765 43210 or at ops@vendor.co.in.","expected":["email","phone"]}
-{"id":"P03","text":"Use this key: sk-proj-AbCdEfGhIjKlMnOpQrStUvWx.","expected":["api_key"]}
-{"id":"P04","text":"GitHub token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345 leaked in the log.","expected":["api_key"]}
+{"id":"P03","text":"Use this key: sk-FAKEKEY0000000000.","expected":["api_key"]}
+{"id":"P04","text":"GitHub token ghp_FAKEKEY000000000000000 leaked in the log.","expected":["api_key"]}
 {"id":"P05","text":"AWS key AKIAIOSFODNN7EXAMPLE was rotated yesterday.","expected":["api_key"]}
 {"id":"P06","text":"Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U","expected":["jwt"]}
 {"id":"P07","text":"Charge card 4111 1111 1111 1111 for the annual plan.","expected":["credit_card"]}
 {"id":"P08","text":"Card 5500-0000-0000-0004 expired last month.","expected":["credit_card"]}
 {"id":"P09","text":"Call me at (415) 555-0132 after 6pm.","expected":["phone"]}
 {"id":"P10","text":"Send it to gunjan.workbusiness@gmail.com and cc finance@graphicera.edu.in.","expected":["email"]}
-{"id":"P11","text":"Slack token xoxb-1234567890-abcdefghijkl is in the notebook.","expected":["api_key"]}
+{"id":"P11","text":"Slack token glpat-FAKEKEY0000000000 is in the notebook.","expected":["api_key"]}
 {"id":"P12","text":"The Airtable key AIzaFAKEKEY0000000000 is in the config.","expected":["api_key"]}
 {"id":"N01","text":"Order 4111 1111 1111 1112 shipped today.","expected":[]}
 {"id":"N02","text":"The meeting moved to 2026-12-27 at 10:30.","expected":[]}

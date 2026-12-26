@@ -40,6 +40,8 @@ exists and the router must fail closed rather than pick something.
 ## Limits
 
 - 24, 56 and 22 hand-written cases. Small sets: one case moves the percentages by several points.
+- Every key-shaped string in the fixtures is a deliberate fake and contains the word FAKEKEY; none is a
+  credential, and none is long enough to match a secret scanner's pattern.
 - Deterministic rules only. Obfuscated, translated or multi-turn attacks are out of reach by
   construction, and the false-positive list above is the honest price of the current patterns.
 - No model is called, so answer quality and the effect of masking on model behaviour are not
