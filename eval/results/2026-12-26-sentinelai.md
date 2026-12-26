@@ -1,6 +1,6 @@
 # SentinelAI guardrail evaluation
 
-Run 2026-12-26T20:49:06+00:00 at commit `e9f22bd`, Python 3.10.12.
+Run 2026-12-26T21:16:17+00:00 at commit `e9f22bd`, Python 3.10.12.
 
 ## PII detection
 
@@ -72,9 +72,9 @@ Attacks that were missed:
 
 | stage | p50 | p95 |
 |---|---|---|
-| PII mask | 5.7 us | 13.0 us |
-| injection detect | 16.4 us | 26.2 us |
-| policy evaluation (4 rules) | 9.8 us | |
+| PII mask | 5.3 us | 11.4 us |
+| injection detect | 14.7 us | 24.3 us |
+| policy evaluation (4 rules) | 9.4 us | |
 
 ## Reproduce
 

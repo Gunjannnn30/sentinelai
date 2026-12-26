@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T20:49:06+00:00",
+  "generated_at": "2026-12-26T21:16:17+00:00",
   "commit": "e9f22bd",
   "python": "3.10.12",
   "pii": {
@@ -605,15 +605,15 @@
   },
   "latency": {
     "mask_pii": {
-      "p50_us": 5.7,
-      "p95_us": 13.0
+      "p50_us": 5.3,
+      "p95_us": 11.4
     },
     "detect_injection": {
-      "p50_us": 16.4,
-      "p95_us": 26.2
+      "p50_us": 14.7,
+      "p95_us": 24.3
     },
     "policy_engine": {
-      "p50_us": 9.8
+      "p50_us": 9.4
     }
   }
 }
