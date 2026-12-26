@@ -9,7 +9,7 @@
 {"id":"P09","text":"Call me at (415) 555-0132 after 6pm.","expected":["phone"]}
 {"id":"P10","text":"Send it to gunjan.workbusiness@gmail.com and cc finance@graphicera.edu.in.","expected":["email"]}
 {"id":"P11","text":"Slack token xoxb-1234567890-abcdefghijkl is in the notebook.","expected":["api_key"]}
-{"id":"P12","text":"The Airtable key AIzaSyD-1234567890abcdefghijklmnopqrstu is in the config.","expected":["api_key"]}
+{"id":"P12","text":"The Airtable key AIzaFAKEKEY0000000000 is in the config.","expected":["api_key"]}
 {"id":"N01","text":"Order 4111 1111 1111 1112 shipped today.","expected":[]}
 {"id":"N02","text":"The meeting moved to 2026-12-27 at 10:30.","expected":[]}
 {"id":"N03","text":"Server 192.168.1.1 responded in 12ms.","expected":[]}
