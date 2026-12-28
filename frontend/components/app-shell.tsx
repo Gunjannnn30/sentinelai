@@ -1,6 +1,7 @@
 "use client";
 
-// First paint shows this shell with real words while the session check runs.
+// First paint shows this shell with real words while the session check runs,
+// instead of a blank skeleton for as long as the API takes to wake.
 // Sidebar + top bar shell. Core views help app teams put a safety layer in
 // front of an LLM and understand decisions; engineering internals live in a
 // clearly labelled Advanced section.
