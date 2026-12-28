@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { SystemStatus } from "@/components/system-status";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Skeleton } from "@/components/ui/skeleton";
 import { canAdmin, canWrite } from "@/lib/role";
 
 interface NavItem {
@@ -57,17 +56,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [loading, me, router]);
 
   if (loading) {
+    // First paint carries the page's own words: the brand, the sections, and
+    // what the product does. A blank skeleton told a first-time visitor
+    // nothing for as long as the session check took.
     return (
-      <div className="flex h-screen">
-        <aside className="w-56 border-r p-4">
-          <Skeleton className="mb-6 h-6 w-32" />
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="mb-2 h-8 w-full" />
-          ))}
+      <div className="flex min-h-screen flex-col md:flex-row">
+        <aside className="w-full shrink-0 border-b bg-card md:min-h-screen md:w-60 md:border-b-0 md:border-r">
+          <div className="flex items-center justify-between p-4">
+            <div className="leading-tight">
+              <span className="block text-lg font-bold tracking-tight">
+                Sentinel<span className="text-primary">AI</span>
+              </span>
+              <span className="block text-[11px] text-muted-foreground">
+                AI safety gateway
+              </span>
+            </div>
+          </div>
+          <nav aria-label="Primary navigation" className="flex flex-col gap-3 p-2">
+            <div className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
+              {CORE_NAV.map((item) => (
+                <span
+                  key={item.href}
+                  className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground"
+                >
+                  <span className="block">{item.label}</span>
+                  <span className="hidden text-[11px] font-normal text-muted-foreground/80 md:block">
+                    {item.hint}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </nav>
         </aside>
-        <main className="flex-1 p-8">
-          <Skeleton className="mb-4 h-8 w-64" />
-          <Skeleton className="h-96 w-full" />
+        <main className="flex-1 p-6 md:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Checking your session
+          </h1>
+          <p className="mt-3 max-w-prose text-sm text-muted-foreground">
+            SentinelAI sits between your app and an AI model. Before a prompt
+            leaves your server it checks for secrets and prompt-injection
+            patterns, applies your safety rules, picks an allowed model, and
+            writes an audit record.
+          </p>
+          <p className="mt-4 text-xs text-muted-foreground">
+            The first load can take a few seconds while the API wakes up.
+          </p>
         </main>
       </div>
     );
